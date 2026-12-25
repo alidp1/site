@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎴 یونو سه‌بعدی — ALIDP</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-user-select:none; }
+  :root {
+    --bg1:#0f0c29; --bg2:#302b63; --bg3:#24243e;
+    --accent:#00d9ff; --gold:#ffd700; --purple:#a55eea;
+    --danger:#ff4757; --success:#2ed573;
+    --red:#ff4757; --green:#2ed573; --blue:#1e90ff; --yellow:#ffd32a;
+  }
+  html,body{height:100%;}
+  body{
+    font-family:'Segoe UI',Tahoma,sans-serif; height:100vh; overflow:hidden;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+    background-size:400% 400%; animation:gradientMove 15s ease infinite;
+    display:flex; flex-direction:column; align-items:center; color:#fff;
+  }
+  body.shake{ animation:bodyShake .45s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes bodyShake{
+    0%,100%{transform:translate(0,0)}
+    15%{transform:translate(-10px,5px) rotate(-.4deg)}
+    30%{transform:translate(9px,-6px) rotate(.4deg)}
+    45%{transform:translate(-7px,4px)}
+    60%{transform:translate(6px,-3px)}
+    75%{transform:translate(-4px,2px)}
+    90%{transform:translate(3px,-1px)}
+  }
+  @keyframes gradientMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+  /* ---------- پس‌زمینه UNO ---------- */
+  #unoBG{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .bg-uno{
+    position:absolute; font-weight:900; font-style:italic; letter-spacing:4px;
+    color:transparent; -webkit-text-stroke:1.5px rgba(255,255,255,.07);
+    white-space:nowrap; animation:bgDrift 20s linear infinite;
+  }
+  @keyframes bgDrift{ 0%{transform:translateX(0) rotate(-8deg)} 100%{transform:translateX(-120px) rotate(-8deg)} }
+  .particle{position:fixed;border-radius:50%;pointer-events:none;z-index:0;}
+  .text-bubble{position:fixed;pointer-events:none;z-index:0;font-weight:900;letter-spacing:3px;white-space:nowrap;}
+  .deco{position:fixed;opacity:.12;pointer-events:none;z-index:0;animation:decoFloat 8s ease-in-out infinite;}
+  @keyframes decoFloat{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-25px) rotate(10deg)}}
+
+  header{ z-index:10; width:100%; max-width:1200px; display:flex; align-items:center; justify-content:space-between; padding:6px 14px 0; gap:10px; flex-wrap:wrap; }
+  h1{
+    font-size:clamp(.95rem,2.6vh,1.6rem); text-align:center; flex:1;
+    background:linear-gradient(90deg,#ff4757,#ffd700,#2ed573,#1e90ff,#a55eea,#ff4757);
+    background-size:300% auto; -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; animation:shine 4s linear infinite;
+  }
+  @keyframes shine{to{background-position:300% center}}
+
+  #menu{ display:flex; gap:8px; }
+  #menu button{
+    padding:8px 16px; border:1px solid rgba(255,255,255,.15); border-radius:50px; cursor:pointer;
+    font-size:13px; font-weight:bold; font-family:inherit; color:#fff;
+    background:rgba(255,255,255,.08); backdrop-filter:blur(10px);
+    transition:all .3s cubic-bezier(.175,.885,.32,1.275);
+  }
+  #menu button:hover{ transform:translateY(-3px) scale(1.05); box-shadow:0 8px 25px rgba(0,217,255,.4); border-color:var(--accent); }
+
+  #status{
+    position:absolute; top:2px; left:50%; transform:translateX(-50%); z-index:40;
+    font-size:15px; font-weight:bold; text-align:center;
+    padding:6px 26px; border-radius:50px; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15); backdrop-filter:blur(10px);
+    transition:all .4s; min-width:320px; white-space:nowrap;
+  }
+  #status.you{ background:linear-gradient(135deg,rgba(46,213,115,.3),rgba(0,217,255,.3)); border-color:var(--success); box-shadow:0 0 25px rgba(46,213,115,.4); }
+
+  #arena{ position:relative; flex:1; width:100%; max-width:1250px; z-index:1; }
+
+  .panel{ position:absolute; z-index:5; }
+  .pin{
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    padding:12px 18px; border-radius:20px; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(12px);
+    transition:box-shadow .4s, border-color .4s, transform .4s; min-width:145px;
+  }
+  .panel.active .pin{ border-color:var(--gold); box-shadow:0 0 40px rgba(255,215,0,.5); transform:scale(1.08); }
+  .panel.uno .pin{ border-color:var(--danger); animation:pinAlarm .5s ease infinite alternate; }
+  @keyframes pinAlarm{from{box-shadow:0 0 18px rgba(255,71,87,.4)}to{box-shadow:0 0 48px rgba(255,71,87,.95)}}
+  .avatar{ font-size:38px; line-height:1; animation:idle 3s ease-in-out infinite; }
+  @keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .pname{ font-size:13px; font-weight:bold; opacity:.9; white-space:nowrap; }
+  .count{
+    font-size:26px; font-weight:900; font-variant-numeric:tabular-nums;
+    background:linear-gradient(90deg,var(--accent),var(--purple));
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .wins{ font-size:11px; opacity:.6; }
+  .uno-badge{
+    display:none; font-size:17px; font-weight:900; font-style:italic; padding:4px 20px; border-radius:50px;
+    background:linear-gradient(90deg,#ff4757,#ffd700,#ff4757); background-size:200% auto;
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 12px rgba(255,71,87,.9));
+    animation:pulseBadge .5s ease infinite alternate, shine 2s linear infinite;
+  }
+  .panel.uno .uno-badge{ display:block; }
+  @keyframes pulseBadge{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.3) rotate(3deg)}}
+  .mini-fan{ display:flex; justify-content:center; height:52px; align-items:center; }
+  .mini-back{
+    width:30px; height:44px; border-radius:6px; margin-inline:-11px;
+    background:repeating-linear-gradient(45deg,#2b2b6b,#2b2b6b 4px,#3d3d8f 4px,#3d3d8f 8px);
+    border:2px solid #fff; box-shadow:0 3px 6px rgba(0,0,0,.5);
+  }
+
+  #panel2{ top:58px; left:50%; transform:translateX(-50%); }
+  #panel2 .pin{ flex-direction:row; gap:16px; min-width:auto; }
+  #panel1{ top:38%; right:8px; }
+  #panel3{ top:38%; left:8px; }
+
+  .table-scene{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; perspective:1000px; z-index:1; pointer-events:none; }
+  .table{
+    position:relative; width:min(700px,72vw); height:min(430px,46vh);
+    transform:rotateX(36deg) translateZ(-20px); border-radius:50%;
+    background:radial-gradient(ellipse at 50% 40%, #1d8348 0%, #145c33 55%, #0d3d22 100%);
+    border:16px solid #5a3a1e;
+    box-shadow:0 30px 70px rgba(0,0,0,.75), inset 0 0 90px rgba(0,0,0,.55), 0 0 70px rgba(29,131,72,.3);
+  }
+  .table::before{ content:''; position:absolute; inset:10px; border-radius:50%; border:2px dashed rgba(255,255,255,.12); }
+  .table::after{
+    content:''; position:absolute; top:6%; left:15%; width:45%; height:22%; border-radius:50%;
+    background:radial-gradient(ellipse,rgba(255,255,255,.14),transparent 70%); transform:rotate(-8deg);
+  }
+  .piles{ position:absolute; top:50%; left:50%; transform:translate(-50%,-52%); display:flex; gap:56px; align-items:center; pointer-events:auto; }
+
+  #drawPile{ cursor:pointer; position:relative; }
+  #drawPile .stack{ position:relative; width:82px; height:118px; transition:transform .25s; }
+  #drawPile .mini-card{
+    position:absolute; inset:0; border-radius:11px;
+    background:repeating-linear-gradient(45deg,#2b2b6b,#2b2b6b 5px,#3d3d8f 5px,#3d3d8f 10px);
+    border:3px solid #fff; box-shadow:0 6px 16px rgba(0,0,0,.5);
+  }
+  #drawPile .mini-card:nth-child(1){ transform:translate(6px,6px) rotate(5deg); }
+  #drawPile .mini-card:nth-child(2){ transform:translate(3px,3px) rotate(2deg); }
+  #drawPile.can-draw .mini-card:nth-child(3){ animation:drawGlow 1s ease infinite; border-color:var(--gold); }
+  @keyframes drawGlow{0%,100%{box-shadow:0 6px 14px rgba(0,0,0,.5),0 0 12px rgba(255,215,0,.4)}50%{box-shadow:0 6px 14px rgba(0,0,0,.5),0 0 40px rgba(255,215,0,.95)}}
+  #drawPile:hover .stack{ transform:translateY(-10px); }
+  .pile-count{
+    position:absolute; top:-18px; left:50%; transform:translateX(-50%);
+    font-size:12px; font-weight:bold; padding:2px 14px; border-radius:50px;
+    background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.2); white-space:nowrap; z-index:2;
+  }
+
+  .card{
+    position:relative; width:92px; height:132px; border-radius:13px; flex-shrink:0;
+    border:4px solid #fff; box-shadow:0 8px 20px rgba(0,0,0,.55);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+    transition:transform .25s cubic-bezier(.175,.885,.32,1.275), box-shadow .25s, filter .25s;
+  }
+  .card.fly{ position:fixed; z-index:300; margin:0; pointer-events:none; }
+  .card .num{ font-size:48px; font-weight:900; z-index:2; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.5); }
+  .card .oval{ position:absolute; width:130%; height:54%; border-radius:50%; background:rgba(255,255,255,.92); transform:rotate(-22deg); }
+  .card .c-corner{ position:absolute; font-size:17px; font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.5); z-index:3; }
+  .card .c-tl{ top:6px; right:8px; } .card .c-br{ bottom:6px; left:8px; transform:rotate(180deg); }
+  .card.red{ background:linear-gradient(145deg,#ff6b81,#c0392b); }
+  .card.green{ background:linear-gradient(145deg,#7bed9f,#1e8f4e); }
+  .card.blue{ background:linear-gradient(145deg,#70a1ff,#1565c0); }
+  .card.yellow{ background:linear-gradient(145deg,#ffda79,#e58e26); }
+  .card.wild{ background:conic-gradient(from 45deg,#ff4757 0 25%,#ffd32a 0 50%,#2ed573 0 75%,#1e90ff 0 100%); }
+  .card.wild::before{ content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 50%, rgba(0,0,0,.45), transparent 75%); }
+  .card.wild .num{ text-shadow:0 0 10px rgba(0,0,0,.9); }
+  .card.back{ background:repeating-linear-gradient(45deg,#2b2b6b,#2b2b6b 6px,#3d3d8f 6px,#3d3d8f 12px); }
+  .card.back::after{
+    content:'UNO'; position:absolute; font-size:26px; font-weight:900; font-style:italic;
+    color:#ff4757; transform:rotate(-22deg); text-shadow:0 0 14px rgba(255,71,87,.8);
+  }
+  #discardPile .card{ transform:rotate(-3deg); animation:cardPop .22s cubic-bezier(.175,.885,.32,1.275); }
+  @keyframes cardPop{ from{transform:scale(1.35) rotate(-12deg); filter:brightness(1.6)} }
+  .color-ring{ position:absolute; inset:-9px; border-radius:17px; pointer-events:none; box-shadow:0 0 26px 5px var(--ring,#fff); animation:ringPulse 2s ease infinite; }
+  @keyframes ringPulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+  #handWrap{ position:absolute; bottom:4px; left:50%; transform:translateX(-50%); z-index:6; perspective:800px; max-width:98vw; }
+  #hand{ display:flex; justify-content:center; padding:34px 30px 8px; }
+  #hand .card{
+    width:98px; height:140px; margin-inline:var(--mgn,8px); cursor:pointer;
+    transform:rotate(var(--rot,0deg)) translateY(var(--ty,0)) rotateX(-12deg);
+    transform-origin:center bottom;
+  }
+  #hand .card:hover{ transform:rotate(var(--rot,0deg)) translateY(-32px) rotateX(0) scale(1.14); z-index:50; }
+  #hand .card.playable{ box-shadow:0 0 0 3.5px var(--gold),0 0 26px rgba(255,215,0,.75); animation:playablePulse 1.2s ease infinite; }
+  @keyframes playablePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+  #hand .card.dead{ filter:brightness(.4) saturate(.5); }
+
+  #handUno{
+    display:none; position:absolute; top:-46px; left:50%; z-index:8; pointer-events:none;
+    font-size:46px; font-weight:900; font-style:italic; letter-spacing:2px;
+    background:linear-gradient(90deg,#ff4757,#ffd700,#ff4757); background-size:200% auto;
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 20px rgba(255,71,87,.95));
+    animation:unoSticker .9s ease infinite alternate, shine 2s linear infinite;
+  }
+  #handWrap.uno #handUno{ display:block; }
+  @keyframes unoSticker{from{transform:translateX(-50%) rotate(-8deg) scale(1)}to{transform:translateX(-50%) rotate(-3deg) scale(1.18)}}
+
+  #colorDots{ position:absolute; bottom:-34px; left:50%; transform:translateX(-50%); display:flex; gap:12px; z-index:6; }
+  .cdot{ width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,.4); transition:all .4s; opacity:.3; }
+  .cdot.on{ opacity:1; transform:scale(1.45); box-shadow:0 0 16px currentColor; }
+  .cdot.red{background:var(--red);color:var(--red)} .cdot.green{background:var(--green);color:var(--green)}
+  .cdot.blue{background:var(--blue);color:var(--blue)} .cdot.yellow{background:var(--yellow);color:var(--yellow)}
+
+  #dirBadge{
+    position:absolute; top:-36px; left:50%; transform:translateX(-50%); z-index:6;
+    font-size:14px; padding:4px 18px; border-radius:50px; background:rgba(0,0,0,.55);
+    border:1px solid rgba(255,255,255,.2); white-space:nowrap;
+  }
+
+  #toast{
+    position:fixed; top:12vh; left:50%; transform:translateX(-50%) translateY(-20px); z-index:200;
+    padding:10px 30px; border-radius:50px; font-weight:bold; font-size:16px;
+    background:rgba(10,8,30,.92); border:1px solid rgba(255,255,255,.25); backdrop-filter:blur(10px);
+    opacity:0; pointer-events:none; transition:all .35s; white-space:nowrap;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .uno-flash{
+    position:fixed; z-index:400; pointer-events:none; white-space:nowrap;
+    font-size:clamp(60px,12vw,110px); font-weight:900; font-style:italic; letter-spacing:4px;
+    background:linear-gradient(90deg,#ff4757,#ffd700,#a55eea,#ff4757); background-size:300% auto;
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 30px rgba(255,71,87,.9));
+    animation:unoZoom 1.6s cubic-bezier(.2,.9,.25,1) forwards, shine 1s linear infinite;
+  }
+  @keyframes unoZoom{
+    0%{transform:translate(-50%,-50%) scale(.05) rotate(-25deg);opacity:0}
+    16%{transform:translate(-50%,-50%) scale(1.4) rotate(6deg);opacity:1}
+    28%{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+    70%{transform:translate(-50%,-50%) scale(1.06);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1.8) rotate(4deg);opacity:0}
+  }
+  .color-flash{ position:fixed; inset:0; z-index:250; pointer-events:none; animation:flashOut .7s ease forwards; }
+  .cf-red{background:radial-gradient(circle,rgba(255,71,87,.5),transparent 65%)}
+  .cf-green{background:radial-gradient(circle,rgba(46,213,115,.5),transparent 65%)}
+  .cf-blue{background:radial-gradient(circle,rgba(30,144,255,.5),transparent 65%)}
+  .cf-yellow{background:radial-gradient(circle,rgba(255,211,42,.5),transparent 65%)}
+  @keyframes flashOut{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+
+  .overlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.75); backdrop-filter:blur(8px); z-index:100; }
+  .overlay.show{ display:flex; animation:fadeIn .3s; }
+  @keyframes fadeIn{from{opacity:0}}
+  .modal{
+    background:linear-gradient(145deg,#2d3561,#1a1f3d); border:1px solid rgba(255,255,255,.15);
+    border-radius:24px; padding:28px 42px; text-align:center; max-width:92vw;
+    animation:modalIn .5s cubic-bezier(.175,.885,.32,1.275); box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  @keyframes modalIn{from{transform:scale(.5) translateY(50px);opacity:0}}
+  .modal .emoji{ font-size:56px; display:inline-block; animation:bounce 1s infinite; }
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+  .modal h2{ font-size:24px; margin:12px 0 8px; }
+  .modal p{ opacity:.85; margin-bottom:20px; line-height:1.9; text-align:right; }
+  .modal button{
+    padding:12px 36px; border:none; border-radius:50px; cursor:pointer; font-size:16px; font-weight:bold;
+    font-family:inherit; color:#fff; background:linear-gradient(135deg,#00d9ff,#a55eea);
+    transition:transform .2s; box-shadow:0 5px 25px rgba(0,217,255,.4); margin:4px;
+  }
+  .modal button:hover{ transform:scale(1.08); }
+  .colors{ display:flex; gap:18px; justify-content:center; margin:20px 0 6px; }
+  .color-btn{ width:66px; height:66px; border-radius:50%; cursor:pointer; border:4px solid #fff; transition:transform .25s cubic-bezier(.175,.885,.32,1.275), box-shadow .25s; }
+  .color-btn:hover{ transform:scale(1.25); }
+  .cb-red{background:var(--red)} .cb-green{background:var(--green)} .cb-blue{background:var(--blue)} .cb-yellow{background:var(--yellow)}
+  .cb-red:hover{box-shadow:0 0 30px var(--red)} .cb-green:hover{box-shadow:0 0 30px var(--green)}
+  .cb-blue:hover{box-shadow:0 0 30px var(--blue)} .cb-yellow:hover{box-shadow:0 0 30px var(--yellow)}
+  .confetti{ position:fixed; z-index:99; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div id="unoBG"></div>
+
+<header>
+  <div id="menu">
+    <button onclick="confirmNewGame()">🔄 بازی جدید</button>
+    <button id="sndBtn" onclick="toggleSound()">🔊 صدا</button>
+    <button onclick="showRules()">❓ قوانین</button>
+  </div>
+  <h1>🎴 یونو سه‌بعدی — ALIDP</h1>
+  <div style="min-width:180px"></div>
+</header>
+
+<div id="arena">
+  <div id="status">در حال آماده‌سازی...</div>
+
+  <div class="panel" id="panel2"><div class="pin">
+    <div class="avatar">🤖</div><div class="pname">هوش مصنوعی بتا</div>
+    <div class="mini-fan" id="fan2"></div>
+    <div class="count" id="cnt2">۷</div>
+    <div class="uno-badge">UNO!</div>
+    <div class="wins" id="win2"></div>
+  </div></div>
+
+  <div class="panel" id="panel1"><div class="pin">
+    <div class="avatar">👾</div><div class="pname">هوش مصنوعی آلفا</div>
+    <div class="mini-fan" id="fan1"></div>
+    <div class="count" id="cnt1">۷</div>
+    <div class="uno-badge">UNO!</div>
+    <div class="wins" id="win1"></div>
+  </div></div>
+
+  <div class="panel" id="panel3"><div class="pin">
+    <div class="avatar">🤖</div><div class="pname">هوش مصنوعی گاما</div>
+    <div class="mini-fan" id="fan3"></div>
+    <div class="count" id="cnt3">۷</div>
+    <div class="uno-badge">UNO!</div>
+    <div class="wins" id="win3"></div>
+  </div></div>
+
+  <div class="table-scene">
+    <div class="table">
+      <div class="piles">
+        <div id="drawPile" title="کشیدن کارت">
+          <div class="stack"><div class="mini-card"></div><div class="mini-card"></div><div class="mini-card"></div></div>
+          <div class="pile-count" id="deckCount"></div>
+        </div>
+        <div id="discardPile"></div>
+      </div>
+      <div id="colorDots">
+        <div class="cdot red" data-c="red"></div>
+        <div class="cdot green" data-c="green"></div>
+        <div class="cdot blue" data-c="blue"></div>
+        <div class="cdot yellow" data-c="yellow"></div>
+      </div>
+      <div id="dirBadge">🔄 جهت: عقربه‌گرد</div>
+    </div>
+  </div>
+
+  <div id="handWrap"><div id="handUno">UNO!</div><div id="hand"></div></div>
+</div>
+
+<div id="toast"></div>
+
+<div class="overlay" id="colorModal">
+  <div class="modal">
+    <span class="emoji">🎨</span>
+    <h2>رنگ را انتخاب کن!</h2>
+    <div class="colors">
+      <div class="color-btn cb-red" data-c="red"></div>
+      <div class="color-btn cb-green" data-c="green"></div>
+      <div class="color-btn cb-blue" data-c="blue"></div>
+      <div class="color-btn cb-yellow" data-c="yellow"></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="rulesModal">
+  <div class="modal">
+    <span class="emoji">📖</span>
+    <h2>قوانین بازی</h2>
+    <p>
+      🎯 هرکس اول کارت‌هایش تمام شود برنده است.<br>
+      🎨 کارت باید هم‌<b>رنگ</b>، هم‌<b>عدد</b> یا هم‌<b>علامت</b> با کارت روی میز باشد.<br>
+      ⛔ <b>رد کردن:</b> نفر بعد یک دور را از دست می‌دهد.<br>
+      🔄 <b>وارونه:</b> جهت بازی برعکس می‌شود.<br>
+      ➕ <b>دو کارت:</b> نفر بعد ۲ کارت برمی‌دارد و رد می‌شود.<br>
+      🎨 <b>Wild:</b> رنگ را شما انتخاب می‌کنید.<br>
+      💥 <b>+۴:</b> نفر بعد ۴ کارت برمی‌دارد و رد می‌شود.<br>
+      🖐 وقتی یک کارت ماند خودکار <b>UNO!</b> اعلام می‌شود.
+    </p>
+    <button onclick="hideOverlay('rulesModal')">باشه! 👍</button>
+  </div>
+</div>
+
+<div class="overlay" id="endModal">
+  <div class="modal">
+    <span class="emoji" id="endEmoji">🏆</span>
+    <h2 id="endTitle"></h2>
+    <p id="endText" style="text-align:center"></p>
+    <button onclick="init()">بازی دوباره 🎮</button>
+    <button onclick="hideOverlay('endModal')">بستن ✖</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+window.addEventListener('error', e => {
+  const s = $('status');
+  if (s) { s.textContent = '⚠️ خطا: ' + e.message; s.style.borderColor = 'red'; }
+});
+
+// ================= 🔊 سیستم صدا =================
+let soundOn = localStorage.getItem('uno_snd') !== '0';
+let audioCtx = null;
+function ctx(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function tone(freq, dur, type, vol, when, slide){
+  if(!soundOn) return;
+  try{
+    const c = ctx(), o = c.createOscillator(), g = c.createGain();
+    const t = c.currentTime + (when||0);
+    o.type = type||'sine'; o.frequency.setValueAtTime(freq, t);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide, t+dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol||.2, t+.015);
+    g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t+dur+.05);
+  }catch(e){}
+}
+function noise(dur, vol, when){
+  if(!soundOn) return;
+  try{
+    const c = ctx(), t = c.currentTime + (when||0);
+    const buf = c.createBuffer(1, c.sampleRate*dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * (1-i/d.length);
+    const src = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 2500;
+    g.gain.setValueAtTime(vol||.15, t); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+    src.buffer = buf; src.connect(f); f.connect(g); g.connect(c.destination);
+    src.start(t);
+  }catch(e){}
+}
+const SFX = {
+  play(){ noise(.09,.2); tone(600,.08,'triangle',.15,0,900); },
+  draw(){ noise(.12,.18); tone(300,.1,'sine',.12,0,200); },
+  error(){ tone(160,.25,'sawtooth',.12,0,110); },
+  skip(){ tone(880,.1,'square',.1,0); tone(660,.12,'square',.1,.1); },
+  rev(){ tone(400,.12,'sine',.15,0,800); tone(800,.12,'sine',.15,.12,400); },
+  draw2(){ tone(500,.09,'triangle',.18,0); tone(650,.09,'triangle',.18,.1); },
+  draw4(){ [440,554,659,880].forEach((f,i)=>tone(f,.1,'triangle',.16,i*.09)); },
+  wild(){ tone(700,.15,'sine',.18,0,1400); tone(1400,.15,'sine',.12,.15,700); },
+  uno(){ tone(880,.12,'square',.14,0); tone(1108,.12,'square',.14,.12); tone(1318,.2,'square',.14,.24); },
+  turn(){ tone(523,.09,'sine',.1); tone(659,.09,'sine',.1,.09); },
+  win(){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,.22,'triangle',.18,i*.13)); },
+  lose(){ [659,554,440,330,220].forEach((f,i)=>tone(f,.25,'sawtooth',.1,i*.15)); },
+  click(){ tone(900,.05,'sine',.08); }
+};
+function speak(txt){
+  if(!soundOn || !('speechSynthesis' in window)) return;
+  try{
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'en-US'; u.rate = .85; u.pitch = 1.25; u.volume = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  localStorage.setItem('uno_snd', soundOn?'1':'0');
+  $('sndBtn').textContent = soundOn ? '🔊 صدا' : '🔇 بی‌صدا';
+  if(soundOn) SFX.click();
+}
+if(!soundOn) $('sndBtn').textContent = '🔇 بی‌صدا';
+
+function confirmNewGame(){ SFX.click(); init(); }
+function showRules(){ SFX.click(); $('rulesModal').classList.add('show'); }
+function hideOverlay(id){ SFX.click(); $(id).classList.remove('show'); }
+
+// ================= افکت‌های محیطی =================
+function shake(){
+  document.body.classList.remove('shake');
+  void document.body.offsetWidth;
+  document.body.classList.add('shake');
+  setTimeout(()=>document.body.classList.remove('shake'), 520);
+}
+function colorFlash(c){
+  const f = document.createElement('div');
+  f.className = 'color-flash cf-'+c;
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(), 760);
+}
+function unoAnnounce(p){
+  SFX.uno();
+  speak('UNO');
+  const b = document.createElement('div');
+  b.className = 'uno-flash';
+  b.textContent = 'UNO!';
+  let x = innerWidth/2, y = innerHeight*.55;
+  if(p>0){ const r = $('panel'+p).getBoundingClientRect(); x = r.left+r.width/2; y = r.top+r.height/2; }
+  b.style.left = x+'px'; b.style.top = y+'px';
+  document.body.appendChild(b);
+  setTimeout(()=>b.remove(), 1700);
+  shake();
+}
+
+(function makeUNObg(){
+  const wrap = $('unoBG');
+  for(let i=0;i<26;i++){
+    const s = document.createElement('span');
+    s.className = 'bg-uno'; s.textContent = 'UNO';
+    s.style.cssText = `left:${Math.random()*100}vw;top:${Math.random()*100}vh;
+      font-size:${26+Math.random()*70}px;opacity:${.25+Math.random()*.5};
+      animation-duration:${14+Math.random()*20}s;animation-delay:-${Math.random()*20}s;`;
+    wrap.appendChild(s);
+  }
+})();
+const PALETTE = ['#00d9ff','#a55eea','#ffd700','#ff4757','#2ed573'];
+function makeBubble(){
+  const b = document.createElement('div'); b.className='particle';
+  const s = 6+Math.random()*18, color = PALETTE[Math.floor(Math.random()*PALETTE.length)];
+  b.style.cssText = `width:${s}px;height:${s}px;left:${Math.random()*100}vw;background:radial-gradient(circle at 35% 35%,${color},transparent 75%);box-shadow:0 0 ${s/2}px ${color}55;`;
+  document.body.appendChild(b);
+  b.animate([
+    {transform:'translateY(105vh) scale(0)',opacity:0},{opacity:.9,offset:.15},
+    {transform:`translateY(-60px) translateX(${(Math.random()-.5)*80}px) scale(1)`,opacity:0}
+  ],{duration:6000+Math.random()*9000,easing:'ease-out'}).onfinish = () => b.remove();
+}
+setInterval(makeBubble, 500);
+function makeTextBubble(word){
+  const b = document.createElement('div'); b.className='text-bubble'; b.textContent = word;
+  const color = PALETTE[Math.floor(Math.random()*PALETTE.length)], size = 16+Math.random()*26;
+  b.style.cssText = `left:${3+Math.random()*88}vw;bottom:-60px;font-size:${size}px;color:${color};text-shadow:0 0 ${size/2}px ${color},0 0 ${size}px ${color}66;`;
+  document.body.appendChild(b);
+  const drift = (Math.random()-.5)*130;
+  b.animate([
+    {transform:'translateY(0) scale(.5)',opacity:0},{opacity:.9,offset:.12},
+    {transform:`translateY(-45vh) translateX(${drift/2}px)`,opacity:.8,offset:.6},
+    {transform:`translateY(-108vh) translateX(${drift}px) scale(1.1)`,opacity:0}
+  ],{duration:6000+Math.random()*5000,easing:'ease-out'}).onfinish = () => b.remove();
+}
+setInterval(() => makeTextBubble(Math.random()<.55 ? 'ALIDP' : 'UNO'), 1100);
+['🎴','🃏','♻️','➕','🎨'].forEach((em,i) => {
+  const d = document.createElement('div'); d.className='deco'; d.textContent = em;
+  d.style.cssText = `left:${i%2?90+Math.random()*8:2+Math.random()*6}vw;top:${10+Math.random()*70}vh;animation-delay:${i}s;font-size:${24+Math.random()*16}px`;
+  document.body.appendChild(d);
+});
+
+// ================= وضعیت بازی =================
+const COLORS = ['red','green','blue','yellow'];
+const FA_NAMES = ['شما 🫵','🤖 آلفا','🤖 بتا','🤖 گاما'];
+const wins = [0,0,0,0];
+let deck=[], discard=[], hands=[[],[],[],[]];
+let currentColor='red', dir=1, turn=0, over=false, busy=false;
+let pendingWildIdx=-1, aiTimer=null;
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildDeck(){
+  const d=[];
+  for(const c of COLORS){
+    d.push({color:c,value:'0'});
+    for(let i=1;i<=9;i++){ d.push({color:c,value:''+i}); d.push({color:c,value:''+i}); }
+    ['skip','rev','d2'].forEach(v=>{ d.push({color:c,value:v}); d.push({color:c,value:v}); });
+  }
+  for(let i=0;i<4;i++){ d.push({color:'wild',value:'wild'}); d.push({color:'wild',value:'wd4'}); }
+  return shuffle(d);
+}
+function toFa(x){ return (''+x).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]); }
+function valueLabel(v){ return {skip:'⛔',rev:'🔄',d2:'+2',wild:'🎨',wd4:'+4'}[v]||v; }
+function topCard(){ return discard[discard.length-1]; }
+function canPlay(card){
+  const t = topCard();
+  return card.color==='wild' || card.color===currentColor || String(card.value)===String(t.value);
+}
+function anyPlayable(p){ return hands[p].some(canPlay); }
+function ensureDeck(){ if(deck.length) return; const t=discard.pop(); deck=shuffle(discard); discard=[t]; }
+function drawCards(p,n){ for(let i=0;i<n;i++){ ensureDeck(); hands[p].push(deck.pop()); } }
+
+// ================= پرواز کارت‌ها =================
+function discardRect(){
+  const d = $('discardPile').getBoundingClientRect();
+  if(d.width>20 && d.height>20) return d;
+  const p = $('drawPile').getBoundingClientRect();
+  return { left:p.left-70, top:p.top, width:p.width, height:p.height };
+}
+function flyClone(fromRect, card, toRect, opt){
+  opt = opt || {};
+  return new Promise(res=>{
+    const el = makeCardEl(card);
+    el.classList.add('fly');
+    document.body.appendChild(el);
+    const scale = (toRect.width/fromRect.width) || 1;
+    const dx = (toRect.left+toRect.width/2)-(fromRect.left+fromRect.width/2);
+    const dy = (toRect.top+toRect.height/2)-(fromRect.top+fromRect.height/2);
+    const spin = opt.spin!=null ? opt.spin : (Math.random()*36-18);
+    el.style.left=fromRect.left+'px'; el.style.top=fromRect.top+'px';
+    el.style.width=fromRect.width+'px'; el.style.height=fromRect.height+'px';
+    const a = el.animate([
+      {transform:'translate(0,0) rotate(0deg) scale(1)', opacity:1},
+      {transform:`translate(${dx*.5}px,${dy*.5-80}px) rotate(${spin*.5}deg) scale(${(1+scale)/2*1.08})`, offset:.5},
+      {transform:`translate(${dx}px,${dy}px) rotate(${spin}deg) scale(${scale})`, opacity:opt.fade?0:1}
+    ],{duration:opt.dur||470, easing:'cubic-bezier(.5,.05,.2,1)'});
+    a.onfinish = ()=>{ el.remove(); res(); };
+  });
+}
+function flyBack(fromRect, toRect){
+  return new Promise(res=>{
+    const el = document.createElement('div');
+    el.className = 'card back fly';
+    document.body.appendChild(el);
+    const scale = (toRect.width/fromRect.width) || .6;
+    const dx = (toRect.left+toRect.width/2)-(fromRect.left+fromRect.width/2);
+    const dy = (toRect.top+toRect.height/2)-(fromRect.top+fromRect.height/2);
+    el.style.left=fromRect.left+'px'; el.style.top=fromRect.top+'px';
+    el.style.width=fromRect.width+'px'; el.style.height=fromRect.height+'px';
+    const a = el.animate([
+      {transform:'translate(0,0) rotate(0deg) scale(1)', opacity:1},
+      {transform:`translate(${dx*.5}px,${dy*.5-60}px) rotate(-12deg) scale(${(1+scale)/2})`, offset:.5},
+      {transform:`translate(${dx}px,${dy}px) rotate(0deg) scale(${scale})`, opacity:0}
+    ],{duration:420, easing:'cubic-bezier(.5,.05,.2,1)'});
+    a.onfinish = ()=>{ el.remove(); res(); };
+  });
+}
+function aiSourceRect(p){
+  const fan = $('fan'+p);
+  const el = fan.children[0];
+  if(el){ const r = el.getBoundingClientRect(); if(r.width>5) return r; }
+  return $('panel'+p).getBoundingClientRect();
+}
+
+// ================= رندر =================
+function makeCardEl(card){
+  const el = document.createElement('div');
+  el.className = 'card '+card.color;
+  const lbl = valueLabel(card.value);
+  el.innerHTML = (card.color==='wild'?'':'<div class="oval"></div>')+
+    `<span class="num" style="z-index:2">${lbl}</span>`+
+    `<span class="c-corner c-tl">${lbl}</span><span class="c-corner c-br">${lbl}</span>`;
+  return el;
+}
+function render(){
+  const handEl = $('hand'); handEl.innerHTML='';
+  const n = hands[0].length, myTurn = (turn===0 && !over);
+
+  // فاصله‌ی هوشمند بین کارت‌ها: کم‌کارت = فاصله کامل، پرکارت = فشرده
+  const mgn = n<=8 ? 8 : n<=12 ? -4 : n<=16 ? -14 : -22;
+  handEl.style.setProperty('--mgn', mgn+'px');
+
+  hands[0].forEach((card,i)=>{
+    const el = makeCardEl(card);
+    el.style.setProperty('--rot',((i-(n-1)/2)*4)+'deg');
+    el.style.setProperty('--ty',(Math.abs(i-(n-1)/2)*4)+'px');
+    if(myTurn) el.classList.add(canPlay(card)?'playable':'dead');
+    el.addEventListener('click',()=>humanTryPlay(i));
+    handEl.appendChild(el);
+  });
+  $('handWrap').classList.toggle('uno', hands[0].length===1 && !over);
+  for(let p=1;p<4;p++){
+    const cnt = hands[p].length;
+    $('cnt'+p).textContent = toFa(cnt);
+    $('win'+p).textContent = 'بردها: '+toFa(wins[p]);
+    $('panel'+p).classList.toggle('active', turn===p && !over);
+    $('panel'+p).classList.toggle('uno', cnt===1 && !over);
+    const fan = $('fan'+p); fan.innerHTML='';
+    const show = Math.min(cnt,8);
+    for(let i=0;i<show;i++){
+      const b=document.createElement('div'); b.className='mini-back';
+      b.style.transform=`rotate(${(i-(show-1)/2)*6}deg)`; fan.appendChild(b);
+    }
+  }
+  const st = $('status');
+  if(!over){
+    if(turn===0){
+      st.classList.add('you');
+      st.textContent = hands[0].length===1 ? '🎴 نوبت شما — UNO! یک کارت مانده'
+        : (anyPlayable(0) ? '🫵 نوبت شماست — کارت بازی کنید' : '🫵 نوبت شماست — از پخ کارت بکشید');
+    } else {
+      st.classList.remove('you');
+      st.textContent = '⏳ نوبت '+FA_NAMES[turn]+'...';
+    }
+  }
+  $('drawPile').classList.toggle('can-draw', myTurn && !anyPlayable(0));
+  $('deckCount').textContent = 'پخ: '+toFa(deck.length);
+  const dp = $('discardPile'); dp.innerHTML='';
+  const t = topCard();
+  if(t){
+    const el = makeCardEl(t);
+    const ring = document.createElement('div'); ring.className='color-ring';
+    ring.style.setProperty('--ring',{red:'#ff4757',green:'#2ed573',blue:'#1e90ff',yellow:'#ffd32a'}[currentColor]||'#fff');
+    el.appendChild(ring); dp.appendChild(el);
+  }
+  document.querySelectorAll('.cdot').forEach(d=>d.classList.toggle('on', d.dataset.c===currentColor));
+  $('dirBadge').textContent = dir===1 ? '🔄 جهت: عقربه‌گرد' : '↩️ جهت: پادساعتگرد';
+}
+
+let toastTO;
+function toast(msg){
+  const t = $('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTO); toastTO=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+// ================= شروع =================
+function init(){
+  clearTimeout(aiTimer);
+  $('endModal').classList.remove('show'); $('colorModal').classList.remove('show');
+  deck = buildDeck(); discard=[]; hands=[[],[],[],[]]; busy=false;
+  for(let i=0;i<4;i++) for(let k=0;k<7;k++) hands[i].push(deck.pop());
+  let start;
+  while(deck.length){ start = deck.pop(); if(start.color!=='wild' && !isNaN(parseInt(start.value))) break; }
+  discard.push(start);
+  currentColor = start.color; dir=1; turn=0; over=false; pendingWildIdx=-1;
+  render();
+  toast('🎮 بازی شروع شد! نوبت شماست');
+  SFX.turn();
+}
+
+// ================= حرکت بازیکن =================
+function humanTryPlay(idx){
+  if(over || busy) return;
+  if(turn!==0){ SFX.error(); toast('⏳ نوبت شما نیست!'); return; }
+  const card = hands[0][idx];
+  if(!card) return;
+  if(!canPlay(card)){ SFX.error(); toast('❌ این کارت قابل بازی نیست!'); return; }
+  if(card.color==='wild'){ pendingWildIdx=idx; $('colorModal').classList.add('show'); SFX.wild(); return; }
+  busy = true;
+  SFX.play();
+  const src = $('hand').children[idx];
+  if(src) src.style.visibility='hidden';
+  flyClone(src.getBoundingClientRect(), card, discardRect(), {spin:Math.random()*30-15})
+    .then(()=>{ busy=false; commitPlay(0,idx,null); });
+}
+document.querySelectorAll('.color-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    $('colorModal').classList.remove('show');
+    const idx = pendingWildIdx; pendingWildIdx=-1;
+    if(idx>=0 && hands[0][idx] && !busy){
+      busy = true; SFX.play();
+      const src = $('hand').children[idx];
+      if(src) src.style.visibility='hidden';
+      flyClone(src.getBoundingClientRect(), hands[0][idx], discardRect(), {spin:0})
+        .then(()=>{ busy=false; commitPlay(0,idx,btn.dataset.c); });
+    }
+  });
+});
+$('drawPile').addEventListener('click',()=>{
+  if(over || turn!==0 || busy) return;
+  if(anyPlayable(0)){ SFX.error(); toast('✅ کارت قابل بازی دارید!'); return; }
+  busy = true; SFX.draw();
+  const from = $('drawPile').querySelector('.stack').getBoundingClientRect();
+  const to = $('handWrap').getBoundingClientRect();
+  flyBack(from, {left:to.left+to.width/2-35, top:to.top+10, width:70, height:100}).then(()=>{
+    drawCards(0,1);
+    toast('🃏 یک کارت کشیدید');
+    render();
+    const drawn = hands[0][hands[0].length-1];
+    busy = false;
+    if(canPlay(drawn)){ SFX.turn(); }
+    else setTimeout(()=>{ if(!over && turn===0 && !busy) nextTurn(1); }, 1000);
+  });
+});
+
+// ================= اجرای کارت =================
+function commitPlay(p,idx,chosenColor){
+  const card = hands[p].splice(idx,1)[0];
+  discard.push(card);
+  currentColor = (card.color==='wild') ? chosenColor : card.color;
+  if(card.color==='wild'){ colorFlash(chosenColor); SFX.wild(); }
+  toast(FA_NAMES[p]+': '+valueLabel(card.value)+' 🎴');
+
+  if(hands[p].length===0){ render(); endGame(p); return; }
+  if(hands[p].length===1){ unoAnnounce(p); }
+
+  const victim = ((turn+dir)%4+4)%4;
+  let steps = 1;
+  switch(card.value){
+    case 'skip': SFX.skip(); shake(); toast('⛔ '+FA_NAMES[victim]+' رد شد!'); steps=2; break;
+    case 'rev': SFX.rev(); dir*=-1; toast('🔄 جهت عوض شد!'); break;
+    case 'd2': SFX.draw2(); shake(); drawCards(victim,2); toast('➕ '+FA_NAMES[victim]+' دو کارت برداشت!'); steps=2; break;
+    case 'wd4': SFX.draw4(); shake(); drawCards(victim,4); toast('💥 '+FA_NAMES[victim]+' چهار کارت برداشت!'); steps=2; break;
+  }
+  nextTurn(steps);
+}
+
+function nextTurn(steps){
+  turn = ((turn+dir*steps)%4+4)%4;
+  render();
+  if(turn===0){ busy=false; SFX.turn(); toast('🫵 نوبت شماست!'); return; }
+  aiTimer = setTimeout(aiTurn, 800+Math.random()*600);
+}
+
+// ================= هوش مصنوعی (آسون‌تر) =================
+function aiTurn(){
+  if(over || turn===0) return;
+  busy = true;
+  const p = turn, options = [];
+  hands[p].forEach((c,i)=>{ if(canPlay(c)) options.push(i); });
+  const think = 550+Math.random()*450;
+
+  if(options.length===0){
+    setTimeout(()=>{
+      if(over || turn!==p){ busy=false; return; }
+      SFX.draw();
+      const from = $('drawPile').querySelector('.stack').getBoundingClientRect();
+      const to = $('panel'+p).getBoundingClientRect();
+      flyBack(from, {left:to.left+to.width/2-20, top:to.top+to.height/2-28, width:40, height:56}).then(()=>{
+        if(over || turn!==p){ busy=false; return; }
+        drawCards(p,1); render();
+        toast(FA_NAMES[p]+' یک کارت کشید 🃏');
+        setTimeout(()=>{
+          if(over || turn!==p){ busy=false; return; }
+          const idx = hands[p].findIndex(canPlay);
+          if(idx>=0){
+            const c = hands[p][idx];
+            SFX.play();
+            flyClone(aiSourceRect(p), c, discardRect(), {spin:Math.random()*30-15})
+              .then(()=>{ busy=false; commitPlay(p,idx,c.color==='wild'?aiPickColor(p):null); });
+          } else { busy=false; nextTurn(1); }
+        }, think);
+      });
+    }, think);
+    return;
+  }
+
+  // ۵۰٪ اوقات کارت کاملاً رندوم انتخاب می‌کنه (برای آسون‌تر شدن)
+  let bestIdx;
+  if(Math.random()<0.5){
+    bestIdx = options[Math.floor(Math.random()*options.length)];
+  } else {
+    bestIdx = options[0];
+    let bestScore = -Infinity;
+    for(const i of options){
+      const c = hands[p][i];
+      let s = Math.random()*2;
+      if(c.color===currentColor) s+=1;
+      if(!isNaN(parseInt(c.value))) s+=0.8;
+      else if(c.value==='skip') s += (hands[((p+dir)%4+4)%4].length<=2)?1.5:0.2;
+      else if(c.value==='rev') s+=0.5;
+      else if(c.value==='d2') s += (hands[((p+dir)%4+4)%4].length<=3)?1.5:0.4;
+      else if(c.value==='wd4') s += (Math.min.apply(null,hands.map(h=>h.length))<=2)?1:-1;
+      else if(c.value==='wild') s+=0.5;
+      if(s>bestScore){ bestScore=s; bestIdx=i; }
+    }
+  }
+  const c = hands[p][bestIdx];
+  SFX.play();
+  flyClone(aiSourceRect(p), c, discardRect(), {spin:Math.random()*30-15})
+    .then(()=>{ busy=false; commitPlay(p,bestIdx,c.color==='wild'?aiPickColor(p):null); });
+}
+function aiPickColor(p){
+  if(Math.random()<0.5) return COLORS[Math.floor(Math.random()*COLORS.length)];
+  const cnt={red:0,green:0,blue:0,yellow:0};
+  hands[p].forEach(c=>{ if(c.color!=='wild') cnt[c.color]++; });
+  return COLORS.reduce((a,b)=>cnt[a]>=cnt[b]?a:b);
+}
+
+// ================= پایان =================
+function endGame(winner){
+  over=true; busy=false; wins[winner]++;
+  const st = $('status');
+  st.textContent = winner===0 ? '🏆 شما بردید!' : '💀 '+FA_NAMES[winner]+' برد!';
+  st.classList.toggle('you', winner===0);
+  render();
+  if(winner===0){ SFX.win(); confettiExplosion(); } else SFX.lose();
+  setTimeout(()=>{
+    $('endEmoji').textContent = winner===0?'🏆':'💀';
+    $('endTitle').textContent = winner===0?'آفرین، برنده شدی! 🎉':'باختی!';
+    $('endText').textContent = winner===0?'همه کارت‌هات رو تموم کردی. عالی بود!':'دوباره تلاش کن! 💪';
+    $('endModal').classList.add('show');
+  },700);
+}
+function confettiExplosion(){
+  const colors=['#ff4757','#ffd700','#2ed573','#00d9ff','#a55eea','#ff9f43'];
+  for(let i=0;i<80;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    const size=6+Math.random()*8;
+    c.style.cssText=`width:${size}px;height:${size*.6}px;left:50%;top:50%;background:${colors[i%colors.length]};border-radius:2px;`;
+    document.body.appendChild(c);
+    const angle=Math.random()*Math.PI*2, power=150+Math.random()*350;
+    c.animate([
+      {transform:'translate(0,0)',opacity:1},
+      {transform:`translate(${Math.cos(angle)*power}px,${Math.sin(angle)*power+200}px) rotate(${Math.random()*720}deg)`,opacity:0}
+    ],{duration:1200+Math.random()*800,easing:'cubic-bezier(.15,.5,.3,1)'}).onfinish=()=>c.remove();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
